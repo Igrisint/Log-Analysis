@@ -1,0 +1,89 @@
+import streamlit as st
+import pandas as pd
+from ydata_profiling import ProfileReport
+from streamlit_pandas_profiling import st_profile_report
+
+# --------------------------------------------------
+# Page Config
+# --------------------------------------------------
+st.set_page_config(
+    page_title="LOG Analyzer Dashboard",
+    layout="wide"
+)
+
+st.title("🔐 LOG Analyzer Dashboard")
+st.markdown("Analyze server logs using **Pandas Profiling**")
+
+# --------------------------------------------------
+# Sidebar Navigation
+# --------------------------------------------------
+st.sidebar.title("Log Analysis Menu")
+
+option = st.sidebar.selectbox(
+    "Select Log Type",
+    (
+        "User Login Count",
+        "Session Duration",
+        "Unauthenticated Access",
+        "DOS / Blank Requests",
+        "Services Used"
+    )
+)
+
+# --------------------------------------------------
+# File Mapping
+# --------------------------------------------------
+file_map = {
+    "User Login Count": "user_logins.csv",
+    "Session Duration": "session_duration.csv",
+    "Unauthenticated Access": "unauth_access.csv",
+    "DOS / Blank Requests": "dos_attacks.csv",
+    "Services Used": "services_used.csv"
+}
+
+# --------------------------------------------------
+# Load Data
+# --------------------------------------------------
+@st.cache_data
+def load_data(file):
+    return pd.read_csv(file)
+
+df = load_data(file_map[option])
+
+# --------------------------------------------------
+# Display Data
+# --------------------------------------------------
+st.subheader(f"📄 {option} Data Preview")
+st.dataframe(df, use_container_width=True)
+
+# --------------------------------------------------
+# Basic Metrics
+# --------------------------------------------------
+st.subheader("📊 Quick Statistics")
+col1, col2, col3 = st.columns(3)
+
+col1.metric("Total Records", df.shape[0])
+col2.metric("Total Columns", df.shape[1])
+col3.metric("Missing Values", df.isnull().sum().sum())
+
+# --------------------------------------------------
+# Pandas Profiling
+# --------------------------------------------------
+st.subheader("📈 Pandas Profiling Report")
+
+with st.spinner("Generating profiling report..."):
+    profile = ProfileReport(
+        df,
+        title=f"{option} Profiling Report",
+        explorative=True
+    )
+    st_profile_report(profile)
+
+# --------------------------------------------------
+# Footer
+# --------------------------------------------------
+st.markdown("---")
+st.markdown(
+    "<center>📘 LOG Analyzer | Streamlit + Pandas Profiling</center>",
+    unsafe_allow_html=True
+)
